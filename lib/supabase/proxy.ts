@@ -14,7 +14,7 @@ export async function updateSession(request: NextRequest) {
 
     const supabase = createServerClient<Database>(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
         {
             cookies: {
                 getAll() {
@@ -53,6 +53,13 @@ export async function updateSession(request: NextRequest) {
     }
 
     const isAuthPath = AUTH_PATHS.some((path) => pathname.startsWith(path))
+    const PUBLIC_PATHS = ['/wordpress-UI', '/api/plugin/embed', '/api/license', '/api/stripe']
+    const isPublicPath = PUBLIC_PATHS.some((path) => pathname.startsWith(path))
+
+    // Do nothing for completely public paths
+    if (isPublicPath) {
+        return supabaseResponse;
+    }
 
     if (subdomain === "superadmin" || subdomain === "user") {
         const { data } = await supabase.auth.getUser();
@@ -84,6 +91,19 @@ export async function updateSession(request: NextRequest) {
         
         if (!user && !isAuthPath) {
             return NextResponse.redirect(new URL('/login', request.url))
+        }
+
+        // --- NEW: RBAC for Plugin App (Super Admin only) ---
+        if (pathname.startsWith('/plugin')) {
+            if (!user) {
+                return NextResponse.redirect(new URL('/login', request.url))
+            }
+
+            // Instead of querying profiles using ANON key (which fails RLS), 
+            // we check if the subdomain is superadmin.
+            if (subdomain !== 'superadmin') {
+                return NextResponse.redirect(new URL('/', request.url))
+            }
         }
     }
 

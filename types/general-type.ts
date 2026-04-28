@@ -20,3 +20,29 @@ export interface SignupFormValues {
   email: string
   password: string
 }
+
+// License API responses
+export interface LicenseValidateSuccess {
+  status: 'valid' | 'expired'
+  license_key: string
+  validity: string
+  days_remaining: number
+}
+
+export interface LicenseValidateError {
+  error: 'invalid_key' | 'suspended' | 'server_error'
+  message: string
+}
+
+export type LicenseValidateResponse =
+  | LicenseValidateSuccess
+  | LicenseValidateError
+
+// Admin overview KPIs
+export interface AdminOverviewStats {
+  total_licenses: number
+  active_licenses: number
+  total_members: number
+  revenue_all_time: number
+  revenue_this_month: number
+}
